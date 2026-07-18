@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Polls\Controller;
 
+use OCA\Polls\Exceptions\InsufficientAttributesException;
 use OCA\Polls\Service\OptionService;
 use OCA\Polls\Service\PollService;
 use OCA\Polls\Service\VoteService;
@@ -61,6 +62,36 @@ class VoteController extends BaseController {
 				'vote' => $vote,
 				'options' => $this->optionService->list($option->getPollId()),
 				'votes' => $this->voteService->list($option->getPollId())
+			];
+		});
+	}
+
+	/**
+	 * Set vote answer for multiple options
+	 * @param int[] $optionIds option ids
+	 * @param string $setTo Answer string
+	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	#[OpenAPI(OpenAPI::SCOPE_IGNORE)]
+	#[FrontpageRoute(verb: 'PUT', url: '/votes')]
+	public function setMultiple(array $optionIds, string $setTo): JSONResponse {
+		return $this->response(function () use ($optionIds, $setTo) {
+			$optionIds = array_values(array_unique(array_map('intval', $optionIds)));
+			if ($optionIds === []) {
+				throw new InsufficientAttributesException('No option ids provided');
+			}
+
+			$firstOption = $this->optionService->get($optionIds[0]);
+
+			foreach ($optionIds as $optionId) {
+				$this->voteService->set($optionId, $setTo);
+			}
+
+			return [
+				'poll' => $this->pollService->get($firstOption->getPollId()),
+				'options' => $this->optionService->list($firstOption->getPollId()),
+				'votes' => $this->voteService->list($firstOption->getPollId())
 			];
 		});
 	}

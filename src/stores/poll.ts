@@ -154,6 +154,12 @@ export const usePollStore = defineStore('poll', {
 		viewMode(state): ViewMode {
 			const sessionStore = useSessionStore()
 			if (sessionStore.sessionSettings.viewModeForced) {
+				if (
+					state.type !== 'datePoll'
+					&& sessionStore.sessionSettings.viewModeForced === 'grid-view'
+				) {
+					return 'list-view'
+				}
 				return sessionStore.sessionSettings.viewModeForced
 			}
 

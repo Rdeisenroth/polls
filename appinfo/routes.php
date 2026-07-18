@@ -9,6 +9,8 @@ return [
 	'routes' => [
 		// REST-API calls
 		['name' => 'baseApiV1#preflighted_cors', 'url' => '/api/v1.0/{path}', 'verb' => 'OPTIONS', 'requirements' => ['path' => '.+']],
+		['name' => 'vote#setMultiple', 'url' => '/votes', 'verb' => 'PUT'],
+		['name' => 'public#setVotes', 'url' => '/s/{token}/votes', 'verb' => 'PUT'],
 	],
 	// 'ocs' => [
 	// 	// CORS Preflight

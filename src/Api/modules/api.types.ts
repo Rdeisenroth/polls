@@ -49,6 +49,12 @@ export type setVoteResponse = {
 	votes: Vote[]
 }
 
+export type setVotesResponse = {
+	poll: Poll
+	options: OptionDto[]
+	votes: Vote[]
+}
+
 export type RemoveVotesResponse = {
 	poll: Poll
 	options: OptionDto[]

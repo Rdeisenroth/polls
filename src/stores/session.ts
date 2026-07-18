@@ -198,6 +198,10 @@ export const useSessionStore = defineStore('session', {
 			}
 			if (pollType === 'textPoll') {
 				this.sessionSettings.viewModeForced = null
+				if (viewMode === 'grid-view') {
+					this.sessionSettings.viewModeTextPoll = 'list-view'
+					return
+				}
 				this.sessionSettings.viewModeTextPoll = viewMode
 			}
 		},

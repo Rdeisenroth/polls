@@ -370,6 +370,68 @@ export const useVotesStore = defineStore('votes', {
 			}
 		},
 
+		async setMany(payload: { options: Option[]; setTo: Answer }) {
+			const sessionStore = useSessionStore()
+			const options = payload.options.filter(
+				(option) =>
+					this.getVote({
+						option,
+						user: sessionStore.currentUser,
+					}).answer !== payload.setTo,
+			)
+
+			if (!options.length) {
+				return
+			}
+
+			options.forEach((option) => this.setOptimistic({
+				option,
+				setTo: payload.setTo,
+			}))
+
+			const pollStore = usePollStore()
+			try {
+				const response = await (() => {
+					if (activeRoute.value.meta.publicVotePage) {
+						return PublicAPI.setVotes(
+							sessionStore.publicToken,
+							options.map((option) => option.id),
+							payload.setTo,
+						)
+					}
+					return VotesAPI.setVotes(
+						options.map((option) => option.id),
+						payload.setTo,
+					)
+				})()
+
+				if (
+					pollStore.configuration.maxVotesPerOption
+					|| pollStore.configuration.maxVotesPerUser
+				) {
+					pollStore.load()
+				}
+
+				StoreHelper.updateStores(response.data)
+
+				return response
+			} catch (e) {
+				const error = e as AxiosError
+				if (error?.code === 'ERR_CANCELED') {
+					return
+				}
+				if (error.response?.status === 409) {
+					pollStore.load()
+					throw error
+				}
+				Logger.error('Error setting votes', {
+					error,
+					payload,
+				})
+				throw error
+			}
+		},
+
 		setSort(payload: { optionId: number }) {
 			this.sortByOption = payload.optionId
 		},

@@ -1,6 +1,10 @@
 import type { AxiosResponse } from '@nextcloud/axios'
 import type { Answer, Vote } from '../../stores/votes.types'
-import type { RemoveVotesResponse, setVoteResponse } from './api.types'
+import type {
+	RemoveVotesResponse,
+	setVoteResponse,
+	setVotesResponse,
+} from './api.types'
 
 /**
  * SPDX-FileCopyrightText: 2022 Nextcloud contributors
@@ -37,6 +41,23 @@ const votes = {
 			signal: cancelTokenHandlerObject[
 				this.setVote.name
 			].handleRequestCancellation(optionId).signal,
+		})
+	},
+
+	setVotes(
+		optionIds: number[],
+		setTo: Answer,
+	): Promise<AxiosResponse<setVotesResponse>> {
+		return httpInstance.request({
+			method: 'PUT',
+			url: 'votes',
+			data: {
+				optionIds,
+				setTo,
+			},
+			signal: cancelTokenHandlerObject[
+				this.setVotes.name
+			].handleRequestCancellation().signal,
 		})
 	},
 

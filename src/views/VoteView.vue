@@ -20,6 +20,7 @@ import IntersectionObserver from '../components/Base/modules/IntersectionObserve
 import LoadingOverlay from '../components/Base/modules/LoadingOverlay.vue'
 import StickyDiv from '../components/Base/modules/StickyDiv.vue'
 import CardAnonymousPollHint from '../components/Cards/CardAnonymousPollHint.vue'
+import AvailabilityGridView from '../components/VoteTable/AvailabilityGridView.vue'
 import VoteInfoCards from '../components/Cards/VoteInfoCards.vue'
 import OptionsAddModal from '../components/Modals/OptionsAddModal.vue'
 import MarkDownDescription from '../components/Poll/MarkDownDescription.vue'
@@ -127,6 +128,10 @@ const showBottomObserver = computed(
 		&& pollStore.viewMode === 'table-view',
 )
 
+const showAvailabilityGrid = computed(
+	() => pollStore.type === 'datePoll' && pollStore.viewMode === 'grid-view',
+)
+
 onMounted(() => {
 	emit(Event.TransitionsOff, 500)
 })
@@ -198,7 +203,12 @@ const appClass = computed(() => [
 				id="table-observer"
 				v-model="tableObserverVisible" />
 
+			<AvailabilityGridView
+				v-if="showAvailabilityGrid && optionsStore.options.length"
+				class="area__vote" />
+
 			<VoteTable
+				v-else
 				v-show="optionsStore.options.length"
 				class="area__vote"
 				:downPage="tableObserverVisible" />

@@ -9,6 +9,7 @@ import type {
 	FullPollResponse,
 	RemoveVotesResponse,
 	setVoteResponse,
+	setVotesResponse,
 } from './api.types'
 import type { SentResults } from './shares.ts'
 
@@ -128,6 +129,24 @@ const publicPoll = {
 			signal: cancelTokenHandlerObject[
 				this.setVote.name
 			].handleRequestCancellation(optionId).signal,
+		})
+	},
+
+	setVotes(
+		shareToken: string,
+		optionIds: number[],
+		setTo: Answer,
+	): Promise<AxiosResponse<setVotesResponse>> {
+		return httpInstance.request({
+			method: 'PUT',
+			url: `s/${shareToken}/votes`,
+			data: {
+				optionIds,
+				setTo,
+			},
+			signal: cancelTokenHandlerObject[
+				this.setVotes.name
+			].handleRequestCancellation().signal,
 		})
 	},
 
