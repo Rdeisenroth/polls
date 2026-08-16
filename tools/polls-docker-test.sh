@@ -93,6 +93,7 @@ _polls_docker_test() {
     '(-h --help)'{-h,--help}'[show help]' \
     '--completion=[print completion code]:shell:(bash zsh)'
 }
+compdef _polls_docker_test polls-docker-test.sh tools/polls-docker-test.sh
 _polls_docker_test
 EOF
 			;;
