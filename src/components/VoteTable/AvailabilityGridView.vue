@@ -85,6 +85,7 @@ const dragStartCell = ref<GridCellPosition | null>(null)
 const dragPreviewOptions = ref<Set<number>>(new Set())
 const selectionPointerOption = ref<Option | null>(null)
 const selectionPointerStartPosition = ref<PointerPosition | null>(null)
+const popoverResetKey = ref(0)
 
 const canEditVotes = computed(
 	() => pollStore.permissions.vote && !pollStore.status.isExpired,
@@ -467,6 +468,9 @@ function startSelection(event: PointerEvent, option: Option) {
 		return
 	}
 
+	// NcPopover keeps its open state internally. Remount the popovers when
+	// dragging starts so an already open hover popover cannot cover the grid.
+	popoverResetKey.value += 1
 	const startCell = grid.value.optionCellById.get(option.id)
 	selectionPointerOption.value = option
 	selectionPointerStartPosition.value = {
@@ -638,10 +642,10 @@ function finishPointer(event: PointerEvent) {
 						:key="`${row.key}-${column.key}`"
 						class="availability-grid__cell"
 						role="cell">
-						<NcPopover
-							v-for="option in grid.optionsByCell.get(`${row.key}:${column.key}`)
-								?? []"
-							:key="option.id"
+							<NcPopover
+								v-for="option in grid.optionsByCell.get(`${row.key}:${column.key}`)
+									?? []"
+								:key="`${option.id}-${popoverResetKey}`"
 							:triggers="dragStartCell ? [] : ['hover', 'focus']"
 							no-focus-trap
 							close-on-click-outside>
@@ -753,7 +757,6 @@ function finishPointer(event: PointerEvent) {
 	--availability-column-min: 6.5rem;
 	--availability-column-max: 11.5rem;
 	--availability-time-column: 9.5rem;
-
 	width: 100%;
 	max-width: 100%;
 }
@@ -896,7 +899,6 @@ function finishPointer(event: PointerEvent) {
 
 .availability-grid__button {
 	--availability-mix: calc(var(--availability-strength) * 100%);
-
 	display: grid;
 	grid-template-columns: 1fr auto;
 	align-items: center;
