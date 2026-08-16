@@ -17,6 +17,8 @@ TEST_PASSWORD="${POLLS_TEST_USER_PASSWORD:-polls-local-user-3305}"
 
 RESET_DATA=false
 CREATE_DEMO_POLL=true
+STOP_CONTAINER=false
+REMOVE_DATA=false
 
 usage() {
 	cat <<EOF
@@ -27,6 +29,8 @@ built Polls app installed in custom_apps. Existing polls are preserved.
 
 Options:
   --reset-data             Remove the test container and its complete data dir
+  --stop                   Stop the test container and preserve its data
+  --remove-data            With --stop, also remove the complete data dir
   --nodemopoll             Do not create the hourly demo poll
   --container NAME         Docker container name
   --image IMAGE            Nextcloud image (default: $IMAGE)
@@ -65,7 +69,7 @@ completion() {
 			cat <<'EOF'
 _polls_docker_test_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    local opts="--reset-data --nodemopoll --container --image --port --data-dir --admin-password --user-password --help --completion"
+    local opts="--reset-data --stop --remove-data --nodemopoll --container --image --port --data-dir --admin-password --user-password --help --completion"
     COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
 }
 complete -F _polls_docker_test_complete polls-docker-test.sh
@@ -77,6 +81,8 @@ EOF
 _polls_docker_test() {
   _arguments \
     '--reset-data[remove the test container and complete data directory]' \
+    '--stop[stop the test container and preserve its data]' \
+    '--remove-data[with --stop, remove the complete data directory]' \
     '--nodemopoll[skip creation of the demo poll]' \
     '--container=[Docker container name]:container name' \
     '--image=[Nextcloud image]:image' \
@@ -98,6 +104,8 @@ while (($#)); do
 	case "$1" in
 		-h|--help) usage; exit 0 ;;
 		--reset|--reset-data) RESET_DATA=true ;;
+		--stop) STOP_CONTAINER=true ;;
+		--remove-data) REMOVE_DATA=true ;;
 		--nodemopoll) CREATE_DEMO_POLL=false ;;
 		--container) (($# >= 2)) || die "--container requires a value"; CONTAINER="$2"; shift ;;
 		--image) (($# >= 2)) || die "--image requires a value"; IMAGE="$2"; shift ;;
@@ -123,11 +131,7 @@ if [[ "$DATA_DIR" != /* ]]; then
 	DATA_DIR="$PWD/$DATA_DIR"
 fi
 
-if $RESET_DATA; then
-	[[ "$DATA_DIR" != "/" && "$DATA_DIR" != "$HOME" && "$DATA_DIR" != "$REPO_ROOT" ]] \
-		|| die "refusing to reset a broad data directory: $DATA_DIR"
-	log "Removing local container and data directory"
-	docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+clear_data_dir() {
 	if [[ -d "$DATA_DIR" ]]; then
 		# Nextcloud owns files in the bind mount as www-data. Use a disposable
 		# root container so reset also works when the host user cannot unlink them.
@@ -135,6 +139,28 @@ if $RESET_DATA; then
 			-v "$DATA_DIR:/var/www/html" "$IMAGE" \
 			-c 'find /var/www/html -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +'
 	fi
+}
+
+if $STOP_CONTAINER || $REMOVE_DATA; then
+	if $REMOVE_DATA; then
+		log "Stopping and removing local container and data directory"
+		docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+		[[ "$DATA_DIR" != "/" && "$DATA_DIR" != "$HOME" && "$DATA_DIR" != "$REPO_ROOT" ]] \
+			|| die "refusing to remove a broad data directory: $DATA_DIR"
+		clear_data_dir
+	else
+		log "Stopping local container and preserving data"
+		docker stop "$CONTAINER" >/dev/null 2>&1 || true
+	fi
+	exit 0
+fi
+
+if $RESET_DATA; then
+	[[ "$DATA_DIR" != "/" && "$DATA_DIR" != "$HOME" && "$DATA_DIR" != "$REPO_ROOT" ]] \
+		|| die "refusing to reset a broad data directory: $DATA_DIR"
+	log "Removing local container and data directory"
+	docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+	clear_data_dir
 fi
 
 mkdir -p "$DATA_DIR"
