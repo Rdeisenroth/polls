@@ -19,6 +19,7 @@ RESET_DATA=false
 CREATE_DEMO_POLL=true
 STOP_CONTAINER=false
 REMOVE_DATA=false
+ADD_AUTOCOMPLETE=false
 
 usage() {
 	cat <<EOF
@@ -31,6 +32,7 @@ Options:
   --reset-data             Remove the test container and its complete data dir
   --stop                   Stop the test container and preserve its data
   --remove-data            With --stop, also remove the complete data dir
+  --add-autocomplete       Print completion code for the current Bash or Zsh
   --nodemopoll             Do not create the hourly demo poll
   --container NAME         Docker container name
   --image IMAGE            Nextcloud image (default: $IMAGE)
@@ -69,7 +71,7 @@ completion() {
 			cat <<'EOF'
 _polls_docker_test_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-    local opts="--reset-data --stop --remove-data --nodemopoll --container --image --port --data-dir --admin-password --user-password --help --completion"
+	    local opts="--reset-data --stop --remove-data --add-autocomplete --nodemopoll --container --image --port --data-dir --admin-password --user-password --help --completion"
     COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
 }
 complete -F _polls_docker_test_complete polls-docker-test.sh
@@ -83,6 +85,7 @@ _polls_docker_test() {
     '--reset-data[remove the test container and complete data directory]' \
     '--stop[stop the test container and preserve its data]' \
     '--remove-data[with --stop, remove the complete data directory]' \
+    '--add-autocomplete[load completion into the current Bash or Zsh shell]' \
     '--nodemopoll[skip creation of the demo poll]' \
     '--container=[Docker container name]:container name' \
     '--image=[Nextcloud image]:image' \
@@ -94,7 +97,6 @@ _polls_docker_test() {
     '--completion=[print completion code]:shell:(bash zsh)'
 }
 compdef _polls_docker_test polls-docker-test.sh tools/polls-docker-test.sh
-_polls_docker_test
 EOF
 			;;
 		*) die "completion shell must be bash or zsh" ;;
@@ -107,6 +109,7 @@ while (($#)); do
 		--reset|--reset-data) RESET_DATA=true ;;
 		--stop) STOP_CONTAINER=true ;;
 		--remove-data) REMOVE_DATA=true ;;
+		--add-autocomplete) ADD_AUTOCOMPLETE=true ;;
 		--nodemopoll) CREATE_DEMO_POLL=false ;;
 		--container) (($# >= 2)) || die "--container requires a value"; CONTAINER="$2"; shift ;;
 		--image) (($# >= 2)) || die "--image requires a value"; IMAGE="$2"; shift ;;
@@ -118,7 +121,16 @@ while (($#)); do
 		*) die "unknown option: $1 (use --help)" ;;
 	esac
 	shift
-done
+	done
+
+if $ADD_AUTOCOMPLETE; then
+	CURRENT_SHELL="${SHELL##*/}"
+	case "$CURRENT_SHELL" in
+		bash|zsh) completion "$CURRENT_SHELL" ;;
+		*) die "--add-autocomplete supports bash and zsh; current shell is $CURRENT_SHELL" ;;
+	esac
+	exit 0
+fi
 
 command -v docker >/dev/null || die "docker is required"
 command -v curl >/dev/null || die "curl is required"
