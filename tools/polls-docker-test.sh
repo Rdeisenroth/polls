@@ -31,7 +31,6 @@ built Polls app installed in custom_apps. Existing polls are preserved.
 Options:
   --reset-data             Remove the test container and its complete data dir
   --stop                   Stop the test container and preserve its data
-  --remove-data            With --stop, also remove the complete data dir
   --add-autocomplete       Print completion code for the current Bash or Zsh
   --nodemopoll             Do not create the hourly demo poll
   --container NAME         Docker container name
@@ -71,7 +70,7 @@ completion() {
 			cat <<'EOF'
 _polls_docker_test_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
-	    local opts="--reset-data --stop --remove-data --add-autocomplete --nodemopoll --container --image --port --data-dir --admin-password --user-password --help --completion"
+    local opts="--reset-data --stop --add-autocomplete --nodemopoll --container --image --port --data-dir --admin-password --user-password --help --completion"
     COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
 }
 complete -F _polls_docker_test_complete polls-docker-test.sh
@@ -84,7 +83,6 @@ _polls_docker_test() {
   _arguments \
     '--reset-data[remove the test container and complete data directory]' \
     '--stop[stop the test container and preserve its data]' \
-    '--remove-data[with --stop, remove the complete data directory]' \
     '--add-autocomplete[load completion into the current Bash or Zsh shell]' \
     '--nodemopoll[skip creation of the demo poll]' \
     '--container=[Docker container name]:container name' \
@@ -108,7 +106,7 @@ while (($#)); do
 		-h|--help) usage; exit 0 ;;
 		--reset|--reset-data) RESET_DATA=true ;;
 		--stop) STOP_CONTAINER=true ;;
-		--remove-data) REMOVE_DATA=true ;;
+		--remove-data) STOP_CONTAINER=true; RESET_DATA=true ;;
 		--add-autocomplete) ADD_AUTOCOMPLETE=true ;;
 		--nodemopoll) CREATE_DEMO_POLL=false ;;
 		--container) (($# >= 2)) || die "--container requires a value"; CONTAINER="$2"; shift ;;
@@ -121,7 +119,7 @@ while (($#)); do
 		*) die "unknown option: $1 (use --help)" ;;
 	esac
 	shift
-	done
+done
 
 if $ADD_AUTOCOMPLETE; then
 	CURRENT_SHELL="${SHELL##*/}"
@@ -154,8 +152,8 @@ clear_data_dir() {
 	fi
 }
 
-if $STOP_CONTAINER || $REMOVE_DATA; then
-	if $REMOVE_DATA; then
+if $STOP_CONTAINER; then
+	if $RESET_DATA; then
 		log "Stopping and removing local container and data directory"
 		docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
 		[[ "$DATA_DIR" != "/" && "$DATA_DIR" != "$HOME" && "$DATA_DIR" != "$REPO_ROOT" ]] \
